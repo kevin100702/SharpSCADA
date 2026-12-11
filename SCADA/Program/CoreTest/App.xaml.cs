@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using DatabaseLib;
 using System.Drawing;
 using System.Security.Principal;
 using System.Windows;
@@ -13,10 +14,6 @@ namespace CoreTest
     /// </summary>
     public partial class App : System.Windows.Application
     {
-        const string MYCOSLOGSOURCE = "MyWEM Application";
-        const string MYCOSLOGNAME = "MyWEM";
-
-        static EventLog Log = new EventLog(MYCOSLOGNAME);
         static readonly string machine = Environment.MachineName;
         public static readonly DAServer Server = new DAServer();
 
@@ -58,22 +55,11 @@ namespace CoreTest
                     Environment.Exit(0);
                 }
             }
-            if (!EventLog.SourceExists(MYCOSLOGSOURCE))
-                EventLog.CreateEventSource(MYCOSLOGSOURCE, MYCOSLOGNAME);
         }
 
         public static void AddErrorLog(Exception e)
         {
-            string err = "";
-            Exception exp = e;
-            while (exp != null)
-            {
-                err += string.Format("\n {0}", exp.Message);
-                exp = exp.InnerException;
-            }
-            err += string.Format("\n {0}", e.StackTrace);
-            Log.Source = MYCOSLOGSOURCE;
-            Log.WriteEntry(err, EventLogEntryType.Error);
+            DiagnosticLog.Write("CoreTest", e.ToString());
         }
 
         protected override void OnStartup(StartupEventArgs e)

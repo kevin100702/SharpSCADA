@@ -10,3 +10,4 @@ Desktop.ini
 # Generated local teaching database and archive
 /SCADA/DataConfig/scada.db*
 /SCADA/DataConfig/History/
+/SCADA/DataConfig/Logs/

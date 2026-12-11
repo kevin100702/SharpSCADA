@@ -7,6 +7,7 @@ using System.Data.SQLite;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace DatabaseLib
@@ -16,20 +17,33 @@ namespace DatabaseLib
         // Use the same configuration directory in the designer, TagConfig, gateway and client.
         public static readonly string DirectoryPath = FindDirectory();
 
-        private static string FindDirectory()
+        private static string FindDirectory([CallerFilePath] string sourceFile = "")
         {
-            string configured = Environment.GetEnvironmentVariable("SHARPSCADA_CONFIG_DIR");
-            if (!string.IsNullOrWhiteSpace(configured))
-                return Path.GetFullPath(configured);
-
-            // Support both the deployed DataConfig folder and the original source-tree layout.
-            for (DirectoryInfo dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent)
+            string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string sourceDirectory = null;
+            // VS2019 loads designer assemblies from ShadowCache, outside the repository.
+            // CallerFilePath is supplied by the compiler when DataHelper is built locally.
+            using (var process = Process.GetCurrentProcess())
             {
-                string candidate = Path.Combine(dir.FullName, "DataConfig");
-                if (File.Exists(Path.Combine(candidate, "scada.xml")))
-                    return candidate;
+                if (string.Equals(process.ProcessName, "XDesProc", StringComparison.OrdinalIgnoreCase)
+                    && Path.IsPathRooted(sourceFile))
+                    sourceDirectory = Path.GetDirectoryName(sourceFile);
             }
-            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DataConfig");
+
+            // Only the designer uses the build-time source path. Published applications
+            // must resolve their own DataConfig, not a directory on the build machine.
+            foreach (string start in new[] { sourceDirectory, baseDirectory })
+            {
+                if (string.IsNullOrEmpty(start))
+                    continue;
+                for (DirectoryInfo dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
+                {
+                    string candidate = Path.Combine(dir.FullName, "DataConfig");
+                    if (File.Exists(Path.Combine(candidate, "scada.xml")))
+                        return candidate;
+                }
+            }
+            return Path.Combine(baseDirectory, "DataConfig");
         }
 
         public static string Resolve(string path)
@@ -44,10 +58,6 @@ namespace DatabaseLib
         static string m_Path = ConfigPaths.Resolve("History");
         static string m_host = Environment.MachineName;
         static string m_type = "MSSQL";
-        const string DATALOGSOURCE = "Data Operations";
-        const string DATALOGNAME = "Data Log";
-
-        static EventLog Log;
         #region GetInstance
         private static IDataFactory _ins;
 
@@ -80,9 +90,6 @@ namespace DatabaseLib
         /// <param name="dbtype">数据库枚举</param>  
         static DataHelper()
         {
-            if (!EventLog.SourceExists(DATALOGSOURCE))
-                EventLog.CreateEventSource(DATALOGSOURCE, DATALOGNAME);
-            Log = new EventLog(DATALOGNAME);
             try
             {
                 var config = ScadaConfig.Load().DocumentElement;
@@ -180,16 +187,7 @@ namespace DatabaseLib
 
         public static void AddErrorLog(Exception e)
         {
-            string err = "";
-            Exception exp = e;
-            while (exp != null)
-            {
-                err += string.Format("\n {0}", exp.Message);
-                exp = exp.InnerException;
-            }
-            err += string.Format("\n {0}", e.StackTrace);
-            Log.Source = DATALOGSOURCE;
-            Log.WriteEntry(err, EventLogEntryType.Error);
+            DiagnosticLog.Write("DataHelper", e.ToString());
         }
 
         public static string GetNullableString(this DbDataReader reader, int index)

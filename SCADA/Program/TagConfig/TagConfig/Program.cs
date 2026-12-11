@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
-using System.Diagnostics;
+using DatabaseLib;
 using System.Threading;
 
 namespace TagConfig
@@ -15,8 +15,6 @@ namespace TagConfig
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (!EventLog.SourceExists(TAGCONFIGSOURCE))
-                EventLog.CreateEventSource(TAGCONFIGSOURCE, TAGCONFIGLOGNAME);
             Application.ThreadException += new ThreadExceptionEventHandler(Application_ThreadException);
             Application.Run(new Form1());
         }
@@ -26,24 +24,11 @@ namespace TagConfig
             AddErrorLog(e.Exception);
         }
 
-        const string TAGCONFIGSOURCE = "TagConfig Application";
-        const string TAGCONFIGLOGNAME = "TagConfig";
-        static readonly EventLog Log = new EventLog(TAGCONFIGLOGNAME);
-
         public static int MAXCONDITIONID = 0;
 
         public static void AddErrorLog(Exception e)
         {
-            string err = "";
-            Exception exp = e;
-            while (exp != null)
-            {
-                err += string.Format("\n {0}", exp.Message);
-                exp = exp.InnerException;
-            }
-            err += string.Format("\n {0}", e.StackTrace);
-            Log.Source = TAGCONFIGSOURCE;
-            Log.WriteEntry(err, EventLogEntryType.Error);
+            DiagnosticLog.Write("TagConfig", e.ToString());
         }
     }
 }
