@@ -20,7 +20,7 @@ namespace TagConfig
         {
             try
             {
-                Assembly dsass = Assembly.LoadFrom(@"DataService.dll");
+                Assembly dsass = Assembly.LoadFrom(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DataService.dll"));
                 driverType = dsass.GetType("DataService.IDriver");
             }
             catch (Exception ex)

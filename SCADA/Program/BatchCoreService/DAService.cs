@@ -28,7 +28,6 @@ namespace BatchCoreService
         const char SPLITCHAR = '.';
         const string SERVICELOGSOURCE = "DataProcess";
         const string SERVICELOGNAME = "DataProcess";
-        const string PATH = @"C:\DataConfig\";
         const string FILENAME = "server.xml";
 
 
@@ -548,7 +547,7 @@ namespace BatchCoreService
 
         void InitServerByXml()
         {
-            string path = PATH + '\\' + FILENAME;
+            string path = ConfigPaths.Resolve(FILENAME);
             if (File.Exists(path))
             {
                 try
@@ -1480,7 +1479,7 @@ namespace BatchCoreService
             IDriver dv = null;
             try
             {
-                Assembly ass = Assembly.LoadFrom(assembly);
+                Assembly ass = Assembly.LoadFrom(ConfigPaths.Resolve(assembly));
                 var dvType = ass.GetType(className);
                 if (dvType != null)
                 {

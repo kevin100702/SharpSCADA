@@ -11,15 +11,42 @@ using System.Text;
 
 namespace DatabaseLib
 {
+    public static class ConfigPaths
+    {
+        // Use the same configuration directory in the designer, TagConfig, gateway and client.
+        public static readonly string DirectoryPath = FindDirectory();
+
+        private static string FindDirectory()
+        {
+            string configured = Environment.GetEnvironmentVariable("SHARPSCADA_CONFIG_DIR");
+            if (!string.IsNullOrWhiteSpace(configured))
+                return Path.GetFullPath(configured);
+
+            // Support both the deployed DataConfig folder and the original source-tree layout.
+            for (DirectoryInfo dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent)
+            {
+                string candidate = Path.Combine(dir.FullName, "DataConfig");
+                if (File.Exists(Path.Combine(candidate, "host.ini")) || File.Exists(Path.Combine(candidate, "host.cfg")))
+                    return candidate;
+            }
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DataConfig");
+        }
+
+        public static string Resolve(string path)
+        {
+            return Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(DirectoryPath, path));
+        }
+    }
+
     public static class DataHelper
     {
         static string m_ConnStr = @"Data Source=.\SQLEXPRESS;Initial Catalog=SharpSCADA;Integrated Security=True";
-        static string m_Path = @"D:\HDA";
+        static string m_Path = ConfigPaths.Resolve("History");
         static string m_host = Environment.MachineName;
         static string m_type = "MSSQL";
         //数据库工厂接口  
-        const string CFGPATH = @"C:\DataConfig\host.cfg";
-        const string INIPATH = @"C:\DataConfig\host.ini";
+        static readonly string CFGPATH = ConfigPaths.Resolve("host.cfg");
+        static readonly string INIPATH = ConfigPaths.Resolve("host.ini");
         const string DATALOGSOURCE = "Data Operations";
         const string DATALOGNAME = "Data Log";
         const int STRINGMAX = 255;
@@ -83,6 +110,10 @@ namespace DatabaseLib
                         m_Path = objReader.ReadLine();
                     }
                 }
+                if (!string.IsNullOrWhiteSpace(m_Path))
+                    m_Path = ConfigPaths.Resolve(m_Path);
+                else
+                    m_Path = ConfigPaths.Resolve("History");
                 IPAddress addr;
                 if (string.IsNullOrEmpty(m_host) || !IPAddress.TryParse(m_host, out addr))
                 {

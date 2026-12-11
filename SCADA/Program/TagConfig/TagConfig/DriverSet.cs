@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using DatabaseLib;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -56,7 +57,7 @@ namespace TagConfig
                     Type dvType;
                     if (!_classList.TryGetValue(item.ClassName, out dvType))
                     {
-                        Assembly ass = Assembly.LoadFrom(item.Path);
+                        Assembly ass = Assembly.LoadFrom(ConfigPaths.Resolve(item.Path));
                         dvType = ass.GetType(item.ClassName);
                         _classList[item.ClassName] = dvType;
                     }

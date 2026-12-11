@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using DatabaseLib;
 using System.Windows;
 using System.Windows.Media;
 using System.Xml;
@@ -9,7 +10,7 @@ namespace CoreTest
 {
     public sealed class ConfigCache
     {
-        public const string PATH = @"C:\DataConfig\client.xml";
+        public static readonly string PATH = ConfigPaths.Resolve("client.xml");
 
         static ConfigCache()
         {

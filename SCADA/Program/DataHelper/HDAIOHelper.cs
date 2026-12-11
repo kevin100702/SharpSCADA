@@ -15,7 +15,7 @@ namespace DatabaseLib
     {
         static int[] dataLen = new int[] { 5, 5, 5, 5, 6, 6, 8, 8, 8, 8, 8, 8 };
 
-        static string m_Path = @"D:\HDA";
+        static string m_Path = ConfigPaths.Resolve("History");
 
         static HDAIOHelper()
         {
