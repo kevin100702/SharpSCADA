@@ -28,7 +28,6 @@ namespace BatchCoreService
         const char SPLITCHAR = '.';
         const string SERVICELOGSOURCE = "DataProcess";
         const string SERVICELOGNAME = "DataProcess";
-        const string FILENAME = "server.xml";
 
 
         //可配置参数，从XML文件读取
@@ -547,66 +546,62 @@ namespace BatchCoreService
 
         void InitServerByXml()
         {
-            string path = ConfigPaths.Resolve(FILENAME);
-            if (File.Exists(path))
+            try
             {
-                try
+                using (var reader = ScadaConfig.OpenSection("Server"))
                 {
-                    using (var reader = XmlTextReader.Create(path))
+                    while (reader.Read())
                     {
-                        while (reader.Read())
+                        if (reader.NodeType == XmlNodeType.Element)
                         {
-                            if (reader.NodeType == XmlNodeType.Element)
+                            switch (reader.Name)
                             {
-                                switch (reader.Name)
-                                {
-                                    case "Server":
+                                case "Server":
+                                    {
+                                        if (reader.MoveToAttribute("MaxLogSize"))
+                                            int.TryParse(reader.Value, out MAXLOGSIZE);
+                                    }
+                                    break;
+                                case "Data":
+                                    {
+                                        if (reader.MoveToAttribute("TestCycle"))
+                                            int.TryParse(reader.Value, out CYCLE);
+                                        if (reader.MoveToAttribute("SendTimeout"))
+                                            int.TryParse(reader.Value, out SENDTIMEOUT);
+                                    }
+                                    break;
+                                case "Hda":
+                                    {
+                                        if (reader.MoveToAttribute("MaxHdaCap"))
                                         {
-                                            if (reader.MoveToAttribute("MaxLogSize"))
-                                                int.TryParse(reader.Value, out MAXLOGSIZE);
+                                            int.TryParse(reader.Value, out MAXHDACAP);
                                         }
-                                        break;
-                                    case "Data":
-                                        {
-                                            if (reader.MoveToAttribute("TestCycle"))
-                                                int.TryParse(reader.Value, out CYCLE);
-                                            if (reader.MoveToAttribute("SendTimeout"))
-                                                int.TryParse(reader.Value, out SENDTIMEOUT);
-                                        }
-                                        break;
-                                    case "Hda":
-                                        {
-                                            if (reader.MoveToAttribute("MaxHdaCap"))
-                                            {
-                                                int.TryParse(reader.Value, out MAXHDACAP);
-                                            }
-                                            if (reader.MoveToAttribute("HdaLen"))
-                                                int.TryParse(reader.Value, out HDALEN);
-                                            if (reader.MoveToAttribute("WriteCycle"))
-                                                int.TryParse(reader.Value, out CYCLE2);
-                                            if (reader.MoveToAttribute("Delay"))
-                                                int.TryParse(reader.Value, out HDADELAY);
-                                            if (reader.MoveToAttribute("Interval"))
-                                                int.TryParse(reader.Value, out ARCHIVEINTERVAL);
-                                        }
-                                        break;
-                                    case "Alarm":
-                                        {
-                                            if (reader.MoveToAttribute("AlarmLimit"))
-                                                int.TryParse(reader.Value, out ALARMLIMIT);
-                                            if (reader.MoveToAttribute("Delay"))
-                                                int.TryParse(reader.Value, out ALARMDELAY);
-                                        }
-                                        break;
-                                }
+                                        if (reader.MoveToAttribute("HdaLen"))
+                                            int.TryParse(reader.Value, out HDALEN);
+                                        if (reader.MoveToAttribute("WriteCycle"))
+                                            int.TryParse(reader.Value, out CYCLE2);
+                                        if (reader.MoveToAttribute("Delay"))
+                                            int.TryParse(reader.Value, out HDADELAY);
+                                        if (reader.MoveToAttribute("Interval"))
+                                            int.TryParse(reader.Value, out ARCHIVEINTERVAL);
+                                    }
+                                    break;
+                                case "Alarm":
+                                    {
+                                        if (reader.MoveToAttribute("AlarmLimit"))
+                                            int.TryParse(reader.Value, out ALARMLIMIT);
+                                        if (reader.MoveToAttribute("Delay"))
+                                            int.TryParse(reader.Value, out ALARMDELAY);
+                                    }
+                                    break;
                             }
                         }
                     }
                 }
-                catch (Exception err)
-                {
-                    AddErrorLog(err);
-                }
+            }
+            catch (Exception err)
+            {
+                AddErrorLog(err);
             }
         }
         #endregion

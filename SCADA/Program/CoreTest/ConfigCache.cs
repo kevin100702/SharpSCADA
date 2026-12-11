@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Globalization;
+using System.Text;
 using DatabaseLib;
 using System.Windows;
 using System.Windows.Media;
@@ -10,94 +11,90 @@ namespace CoreTest
 {
     public sealed class ConfigCache
     {
-        public static readonly string PATH = ConfigPaths.Resolve("client.xml");
+        public static readonly string PATH = ScadaConfig.FilePath;
 
         static ConfigCache()
         {
             _windows = new Dictionary<string, Rect>();
-            string path = PATH;
-            if (File.Exists(path))
+            try
             {
-                try
+                using (var reader = ScadaConfig.OpenSection("Client"))
                 {
-                    using (var reader = XmlTextReader.Create(path))
+                    while (reader.Read())
                     {
-                        while (reader.Read())
+                        if (reader.NodeType == XmlNodeType.Element)
                         {
-                            if (reader.NodeType == XmlNodeType.Element)
+                            switch (reader.Name)
                             {
-                                switch (reader.Name)
-                                {
-                                    case "Server":
+                                case "Client":
+                                    {
+                                        if (reader.MoveToAttribute("AlarmLimit"))
+                                            int.TryParse(reader.Value, out _alarmLimit);
+                                        if (reader.MoveToAttribute("Cycle"))
+                                            int.TryParse(reader.Value, out _cycle);
+                                    }
+                                    break;
+                                case "RecipeDisplay":
+                                    {
+                                        if (reader.MoveToAttribute("Row"))
+                                            int.TryParse(reader.Value, out _row);
+                                        if (reader.MoveToAttribute("RowByCount"))
+                                            int.TryParse(reader.Value, out _rowbycount);
+                                        if (reader.MoveToAttribute("RowHeight"))
+                                            int.TryParse(reader.Value, out _rowheight);
+                                        if (reader.MoveToAttribute("ColWidth"))
+                                            int.TryParse(reader.Value, out _colwidth);
+                                    }
+                                    break;
+                                case "DataDisplay":
+                                    {
+                                        if (reader.MoveToAttribute("HdaLargeTick"))
+                                            int.TryParse(reader.Value, out _hda_l_tick);
+                                        if (reader.MoveToAttribute("HdaSmallTick"))
+                                            int.TryParse(reader.Value, out _hda_s_tick);
+                                        if (reader.MoveToAttribute("RtWaitTick"))
+                                            int.TryParse(reader.Value, out _rtWaitTick);
+                                        if (reader.MoveToAttribute("RtCap"))
+                                            int.TryParse(reader.Value, out _rtCap);
+                                    }
+                                    break;
+                                case "WindowSet":
+                                    {
+                                        if (reader.MoveToAttribute("Background"))
+                                            _background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(reader.Value));
+                                    }
+                                    break;
+                                case "Window":
+                                    {
+                                        string name = null;
+                                        double left, top, width, height; left = top = width = height = 0;
+                                        if (reader.MoveToAttribute("Name"))
+                                            name = reader.Value;
+                                        if (reader.MoveToAttribute("Left"))
+                                            double.TryParse(reader.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out left);
+                                        if (reader.MoveToAttribute("Top"))
+                                            double.TryParse(reader.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out top);
+                                        if (reader.MoveToAttribute("Width"))
+                                            double.TryParse(reader.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out width);
+                                        if (reader.MoveToAttribute("Height"))
+                                            double.TryParse(reader.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out height);
+                                        if (!string.IsNullOrEmpty(name))
                                         {
-                                            if (reader.MoveToAttribute("AlarmLimit"))
-                                                int.TryParse(reader.Value, out _alarmLimit);
-                                            if (reader.MoveToAttribute("Cycle"))
-                                                int.TryParse(reader.Value, out _cycle);
+                                            if (double.IsInfinity(left) || double.IsInfinity(top) || double.IsInfinity(width) || double.IsInfinity(height))
+                                                _windows.Add(name, new Rect());
+                                            else
+                                                _windows.Add(name, new Rect(left, top, width, height));
                                         }
-                                        break;
-                                    case "RecipeDisplay":
-                                        {
-                                            if (reader.MoveToAttribute("Row"))
-                                                int.TryParse(reader.Value, out _row);
-                                            if (reader.MoveToAttribute("RowByCount"))
-                                                int.TryParse(reader.Value, out _rowbycount);
-                                            if (reader.MoveToAttribute("RowHeight"))
-                                                int.TryParse(reader.Value, out _rowheight);
-                                            if (reader.MoveToAttribute("ColWidth"))
-                                                int.TryParse(reader.Value, out _colwidth);
-                                        }
-                                        break;
-                                    case "DataDisplay":
-                                        {
-                                            if (reader.MoveToAttribute("HdaLargeTick"))
-                                                int.TryParse(reader.Value, out _hda_l_tick);
-                                            if (reader.MoveToAttribute("HdaSmallTick"))
-                                                int.TryParse(reader.Value, out _hda_s_tick);
-                                            if (reader.MoveToAttribute("RtWaitTick"))
-                                                int.TryParse(reader.Value, out _rtWaitTick);
-                                            if (reader.MoveToAttribute("RtCap"))
-                                                int.TryParse(reader.Value, out _rtCap);
-                                        }
-                                        break;
-                                    case "WindowSet":
-                                        {
-                                            if (reader.MoveToAttribute("Background"))
-                                                _background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(reader.Value));
-                                        }
-                                        break;
-                                    case "Window":
-                                        {
-                                            string name = null;
-                                            double left, top, width, height; left = top = width = height = 0;
-                                            if (reader.MoveToAttribute("Name"))
-                                                name = reader.Value;
-                                            if (reader.MoveToAttribute("Left"))
-                                                double.TryParse(reader.Value, out left);
-                                            if (reader.MoveToAttribute("Top"))
-                                                double.TryParse(reader.Value, out top);
-                                            if (reader.MoveToAttribute("Width"))
-                                                double.TryParse(reader.Value, out width);
-                                            if (reader.MoveToAttribute("Height"))
-                                                double.TryParse(reader.Value, out height);
-                                            if (!string.IsNullOrEmpty(name))
-                                            {
-                                                if (double.IsInfinity(left) || double.IsInfinity(top) || double.IsInfinity(width) || double.IsInfinity(height))
-                                                    _windows.Add(name, new Rect());
-                                                else
-                                                    _windows.Add(name, new Rect(left, top, width, height));
-                                            }
-                                        }
-                                        break;
-                                }
+                                    }
+                                    break;
                             }
                         }
                     }
                 }
-                catch (Exception err)
-                {
-                    App.AddErrorLog(err);
-                }
+            }
+            catch (Exception err)
+            {
+                App.AddErrorLog(err);
             }
         }
 
@@ -105,16 +102,15 @@ namespace CoreTest
         {
             try
             {
-                using (var writer = XmlTextWriter.Create(PATH))
+                var buffer = new StringBuilder();
+                using (var writer = XmlWriter.Create(buffer))
                 {
                     writer.WriteStartDocument();
                     writer.WriteStartElement("Client");
-                    writer.WriteStartElement("Server");
                     if (ConfigCache.AlarmLimit > 0)
                         writer.WriteAttributeString("AlarmLimit", ConfigCache.AlarmLimit.ToString());
                     if (ConfigCache.Cycle > 0)
                         writer.WriteAttributeString("Cycle", ConfigCache.Cycle.ToString());
-                    writer.WriteEndElement();
                     writer.WriteStartElement("RecipeDisplay");
                     if (ConfigCache.Row > 0)
                         writer.WriteAttributeString("Row", ConfigCache.Row.ToString());
@@ -128,11 +124,11 @@ namespace CoreTest
                     writer.WriteStartElement("DataDisplay");
                     if (ConfigCache.HdaLargeTick > 0)
                         writer.WriteAttributeString("HdaLargeTick", ConfigCache.HdaLargeTick.ToString());
-                    if (ConfigCache.HdaLargeTick > 0)
+                    if (ConfigCache.HdaSmallTick > 0)
                         writer.WriteAttributeString("HdaSmallTick", ConfigCache.HdaSmallTick.ToString());
-                    if (ConfigCache.HdaLargeTick > 0)
+                    if (ConfigCache.RtWaitTick > 0)
                         writer.WriteAttributeString("RtWaitTick", ConfigCache.RtWaitTick.ToString());
-                    if (ConfigCache.HdaLargeTick > 0)
+                    if (ConfigCache.RtCap > 0)
                         writer.WriteAttributeString("RtCap", ConfigCache.RtCap.ToString());
                     writer.WriteEndElement();
                     writer.WriteStartElement("WindowSet");
@@ -146,15 +142,16 @@ namespace CoreTest
                         if (double.IsInfinity(rec.Width) || double.IsInfinity(rec.Height) || double.IsInfinity(rec.Top) || double.IsInfinity(rec.Left))
                             rec = new Rect();
                         writer.WriteAttributeString("Name", item.Key);
-                        writer.WriteAttributeString("Left", rec.Left.ToString());
-                        writer.WriteAttributeString("Top", rec.Top.ToString());
-                        writer.WriteAttributeString("Width", rec.Width.ToString());
-                        writer.WriteAttributeString("Height", rec.Height.ToString());
+                        writer.WriteAttributeString("Left", rec.Left.ToString(CultureInfo.InvariantCulture));
+                        writer.WriteAttributeString("Top", rec.Top.ToString(CultureInfo.InvariantCulture));
+                        writer.WriteAttributeString("Width", rec.Width.ToString(CultureInfo.InvariantCulture));
+                        writer.WriteAttributeString("Height", rec.Height.ToString(CultureInfo.InvariantCulture));
                         writer.WriteEndElement();
                     }
                     writer.WriteEndElement();
                     writer.WriteEndElement();
                 }
+                ScadaConfig.SaveClient(buffer.ToString());
             }
             catch (Exception err)
             {

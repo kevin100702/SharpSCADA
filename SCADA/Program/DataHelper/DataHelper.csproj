@@ -154,6 +154,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DataHelper.cs" />
+    <Compile Include="ScadaConfig.cs" />
     <Compile Include="HDAIOHelper.cs" />
     <Compile Include="IDataFactory.cs" />
     <Compile Include="MssqlFactory.cs" />

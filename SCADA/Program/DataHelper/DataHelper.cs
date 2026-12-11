@@ -7,7 +7,6 @@ using System.Data.SQLite;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace DatabaseLib
@@ -27,7 +26,7 @@ namespace DatabaseLib
             for (DirectoryInfo dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent)
             {
                 string candidate = Path.Combine(dir.FullName, "DataConfig");
-                if (File.Exists(Path.Combine(candidate, "host.ini")) || File.Exists(Path.Combine(candidate, "host.cfg")))
+                if (File.Exists(Path.Combine(candidate, "scada.xml")))
                     return candidate;
             }
             return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DataConfig");
@@ -45,12 +44,8 @@ namespace DatabaseLib
         static string m_Path = ConfigPaths.Resolve("History");
         static string m_host = Environment.MachineName;
         static string m_type = "MSSQL";
-        //数据库工厂接口  
-        static readonly string CFGPATH = ConfigPaths.Resolve("host.cfg");
-        static readonly string INIPATH = ConfigPaths.Resolve("host.ini");
         const string DATALOGSOURCE = "Data Operations";
         const string DATALOGNAME = "Data Log";
-        const int STRINGMAX = 255;
 
         static EventLog Log;
         #region GetInstance
@@ -90,31 +85,14 @@ namespace DatabaseLib
             Log = new EventLog(DATALOGNAME);
             try
             {
-                if (File.Exists(INIPATH))
-                {
-                    StringBuilder sb = new StringBuilder(STRINGMAX);
-                    WinAPI.GetPrivateProfileString("HOST", "SERVER", m_host, sb, STRINGMAX, INIPATH);
-                    m_host = sb.ToString();
-                    WinAPI.GetPrivateProfileString("DATABASE", "CONNSTRING", m_ConnStr, sb, STRINGMAX, INIPATH);
-                    m_ConnStr = sb.ToString();
-                    WinAPI.GetPrivateProfileString("DATABASE", "ARCHIVE", m_Path, sb, STRINGMAX, INIPATH);
-                    m_Path = sb.ToString();
-                    WinAPI.GetPrivateProfileString("DATABASE", "TYPE", m_type, sb, STRINGMAX, INIPATH);
-                    m_type = sb.ToString();
-                }
-                else if (File.Exists(CFGPATH))
-                {
-                    using (StreamReader objReader = new StreamReader(CFGPATH))
-                    {
-                        m_host = objReader.ReadLine();
-                        m_ConnStr = objReader.ReadLine();
-                        m_Path = objReader.ReadLine();
-                    }
-                }
-                if (!string.IsNullOrWhiteSpace(m_Path))
-                    m_Path = ConfigPaths.Resolve(m_Path);
-                else
-                    m_Path = ConfigPaths.Resolve("History");
+                var config = ScadaConfig.Load().DocumentElement;
+                var host = config["Host"];
+                var database = config["Database"];
+                m_host = host.GetAttribute("Address");
+                m_type = database.GetAttribute("Type");
+                m_ConnStr = database.GetAttribute("ConnectionString");
+                string archive = database.GetAttribute("Archive");
+                m_Path = ConfigPaths.Resolve(string.IsNullOrWhiteSpace(archive) ? "History" : archive);
                 IPAddress addr;
                 if (string.IsNullOrEmpty(m_host) || !IPAddress.TryParse(m_host, out addr))
                 {
@@ -139,14 +117,13 @@ namespace DatabaseLib
                         _ins = new MysqlFactory();
                         break;
                     default:
-                        _ins = new MssqlFactory();
-                        break;
+                        throw new InvalidDataException("Unsupported database type: " + m_type);
                 }
             }
             catch (Exception e)
             {
                 AddErrorLog(e);
-                if (string.Equals(m_type, "SQLITE", StringComparison.OrdinalIgnoreCase)) throw;
+                throw;
             }
         }
 
@@ -266,18 +243,5 @@ namespace DatabaseLib
             }
             return reader.GetValue(index);
         }
-    }
-
-
-    public static class WinAPI
-    {
-
-        //参数说明：section：INI文件中的段落；key：INI文件中的关键字；val：INI文件中关键字的数值；filePath：INI文件的完整的路径和名称。
-        [DllImport("kernel32")]
-        public static extern long WritePrivateProfileString(string section, string key, string val, string filepath);
-
-        //参数说明：section：INI文件中的段落名称；key：INI文件中的关键字；def：无法读取时候时候的缺省数值；retVal：读取数值；size：数值的大小；filePath：INI文件的完整路径和名称。
-        [DllImport("kernel32")]
-        public static extern int GetPrivateProfileString(string section, string key, string def, StringBuilder retval, int size, string filePath);
     }
 }

@@ -5,7 +5,7 @@ SharpSCADA - 工控网关, 轻量级组态软件.
 采用技术：
 开发语言：C#
 运行环境：.NET Framework
-数据库：SQL Server
+数据库：SQLite（本 Fork 默认），保留 SQL Server / MySQL 实现
 
 功能：
 -------------
@@ -30,7 +30,7 @@ SharpSCADA - 工控网关, 轻量级组态软件.
 -------------
 Windows：支持的操作系统：Windows 7/8/10/Server 2008
 .NET Framework 4.0/4.5/4.6
-SQLServer Express 2014/2008
+教学默认使用 SQLite，不需要安装 SQL Server。详细步骤见 [教学适配说明](Document/教学适配.md)。
 
 项目安装
 -------------
@@ -38,7 +38,7 @@ SQLServer Express 2014/2008
 下载最新版本，解压后:
 
 * 1.可直接打开项目工程文件测试源代码：
-..\SCADA\Program下运行DataExchange.sln（支持VS2010-2015各版本）
+..\SCADA\Program下运行DataExchange.sln（本 Fork 目标 VS2019，尚待实际编译和设计器验证）
 
 * 2.可运行可执行文件测试：
 Server端测试：在目录 ..\SCADA\Program\BatchCoreTest\bin\Debug下运行BatchCoreTest.exe
@@ -47,15 +47,15 @@ Client端测试：在目录 ..\SCADA\Program\CoreTest\bin\Debug下运行CoreTest
 
 Quick Start
 -------------
-* 1.还原数据库
-* 2.修改配置文件并复制到C盘根目录下
-* 3.修改数据库内驱动程序的路径
-* 4.运行DEMO
-具体流程可参看《部署流程》。
+* 1. 使用 VS2019 打开 `SCADA/Program/DataExchange.sln`，恢复 NuGet 并编译。
+* 2. 使用 `SCADA/DataConfig/scada.xml`，不需要复制配置到 C 盘；首次访问自动创建 SQLite 数据库。
+* 3. 启动 TagConfig，按需配置驱动和点位。
+* 4. 先运行 BatchCoreTest，再运行 CoreTest。
+具体流程见 [教学适配说明](Document/教学适配.md)。原版《部署流程》仅作为历史参考。
 
 开发工具推荐
 -------------
-Visual Studio/Blend：做为组态设计器，推荐VS2010，VS2015版本。
+Visual Studio/Blend：本 Fork 以 VS2019 为教学目标，保留原有 .NET Framework 及设计器插件。
 
 项目结构
 -------------
@@ -82,9 +82,8 @@ test.opf为Kepserver 4.5数据文件（可通过该软件还原为变量表）�
 两个csv文件为两组变量。
 
 * DataConfig目录[存放配置文件]：
-host.cfg为主配置文件，第一行为网关服务器名/IP地址。如在本地测试，按默认lochost即可。
-client.xml为客户端配置文件。
-server.xml为网关服务配置文件。
+`scada.xml` 为唯一系统配置文件，包含 Host、Database、Server、Client 四个节点。
+`scada.db` 为首次运行自动生成的 SQLite 数据库。
 
 * dll目录[存放驱动程序及第三方组件]：
 如OPCDriver即为OPC 通讯组件。
@@ -106,7 +105,7 @@ DataHelper工程为SQL数据库帮助组件，同时为变量数据归档提供�
 ClientDriver、ModbusDriver、OPCDriver、FileDriver为各类通讯组件。
 
 * Example目录[存放样例]：
-参照Document/部署流程，还原数据库，修改配置文件。
+参照 [教学适配说明](Document/教学适配.md)，使用统一配置及 SQLite 自动初始化。
 启动BatchCoreTest.exe(服务端)。
 再启动CoreTest.exe(客户端)。
 
