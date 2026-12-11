@@ -4,7 +4,7 @@ SharpSCADA - 工控网关, 轻量级组态软件.
 -------------
 采用技术：
 开发语言：C#
-运行环境：.NET Framework
+运行环境：.NET Framework 4.8
 数据库：SQLite（本 Fork 默认），保留 SQL Server / MySQL 实现
 
 功能：
@@ -29,7 +29,7 @@ SharpSCADA - 工控网关, 轻量级组态软件.
 环境准备
 -------------
 Windows：支持的操作系统：Windows 7/8/10/Server 2008
-.NET Framework 4.0/4.5/4.6
+.NET Framework 4.8 Developer Pack（VS2019 16.11），使用 NuGet PackageReference 恢复依赖
 教学默认使用 SQLite，不需要安装 SQL Server。详细步骤见 [教学适配说明](Document/教学适配.md)。
 
 项目安装
@@ -38,7 +38,7 @@ Windows：支持的操作系统：Windows 7/8/10/Server 2008
 下载最新版本，解压后:
 
 * 1.可直接打开项目工程文件测试源代码：
-..\SCADA\Program下运行DataExchange.sln（本 Fork 目标 VS2019，尚待实际编译和设计器验证）
+..\SCADA\Program下运行DataExchange.sln（本 Fork 目标 VS2019 16.11 / .NET Framework 4.8，尚待实际编译和设计器验证）
 
 * 2.可运行可执行文件测试：
 Server端测试：在目录 ..\SCADA\Program\BatchCoreTest\bin\Debug下运行BatchCoreTest.exe
