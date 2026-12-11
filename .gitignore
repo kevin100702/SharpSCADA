@@ -7,3 +7,6 @@ Desktop.ini
 !*.exe
 !*.dll
 !*.bak
+# Generated local teaching database and archive
+/SCADA/DataConfig/scada.db*
+/SCADA/DataConfig/History/

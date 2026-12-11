@@ -3,6 +3,7 @@ using System;
 using System.Data;
 using System.Data.Common;
 using System.Data.SqlClient;
+using System.Data.SQLite;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -124,6 +125,16 @@ namespace DatabaseLib
                     case "MSSQL":
                         _ins = new MssqlFactory();
                         break;
+                    case "SQLITE":
+                        var builder = new SQLiteConnectionStringBuilder(m_ConnStr);
+                        builder.DataSource = ConfigPaths.Resolve(builder.DataSource);
+                        builder.FailIfMissing = true;
+                        builder["DateTimeFormatString"] = "yyyy-MM-dd HH:mm:ss.fff";
+                        m_ConnStr = builder.ConnectionString;
+                        string script = ConfigPaths.Resolve("init.sql");
+                        if (!File.Exists(script)) script = ConfigPaths.Resolve("../Database/SQLite/init.sql");
+                        _ins = new SQLiteFactory(m_ConnStr, script);
+                        break;
                     case "MYSQL":
                         _ins = new MysqlFactory();
                         break;
@@ -135,6 +146,7 @@ namespace DatabaseLib
             catch (Exception e)
             {
                 AddErrorLog(e);
+                if (string.Equals(m_type, "SQLITE", StringComparison.OrdinalIgnoreCase)) throw;
             }
         }
 
@@ -211,13 +223,13 @@ namespace DatabaseLib
                 var svr = dataReader.GetSqlString(index);
                 return svr.IsNull ? null : svr.Value;
             }
-            else return reader.GetString(index);
+            else return reader.IsDBNull(index) ? null : reader.GetString(index);
         }
 
         public static DateTime? GetNullableTime(this DbDataReader reader, int index)
         {
             SqlDataReader dataReader = reader as SqlDataReader;
-            if (dataReader == null) return reader.GetDateTime(index);
+            if (dataReader == null) return reader.IsDBNull(index) ? (DateTime?)null : reader.GetDateTime(index);
             var svr = dataReader.GetSqlDateTime(index);
             return svr.IsNull ? default(Nullable<DateTime>) : svr.Value;
         }
@@ -252,7 +264,7 @@ namespace DatabaseLib
             {
                 return mq.GetValue(index);
             }
-            return "";
+            return reader.GetValue(index);
         }
     }
 

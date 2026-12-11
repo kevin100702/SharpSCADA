@@ -20,25 +20,39 @@ namespace DatabaseLib
             if (File.Exists(builder.DataSource))
                 return;
 
-            // Read the script before opening the database: a missing script must not create an empty database.
+            // Create a complete temporary database first, then publish without overwriting.
+            // The designer and the gateway can be started together on a fresh checkout.
             string script = File.ReadAllText(initializationScript);
-            Directory.CreateDirectory(Path.GetDirectoryName(builder.DataSource));
+            string target = builder.DataSource;
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            string temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                using (var connection = Open())
-                using (var transaction = connection.BeginTransaction())
-                using (var command = new SQLiteCommand(script, connection, transaction))
+                builder.DataSource = temporary;
+                builder.FailIfMissing = false;
+                builder.Pooling = false;
+                using (var connection = new SQLiteConnection(builder.ConnectionString))
                 {
-                    command.ExecuteNonQuery();
-                    transaction.Commit();
+                    connection.Open();
+                    using (var transaction = connection.BeginTransaction())
+                    using (var command = new SQLiteCommand(script, connection, transaction))
+                    {
+                        command.ExecuteNonQuery();
+                        transaction.Commit();
+                    }
+                }
+                try
+                {
+                    File.Move(temporary, target);
+                }
+                catch (IOException)
+                {
+                    if (!File.Exists(target)) throw;
                 }
             }
-            catch
+            finally
             {
-                // This file was created by this initialization attempt.
-                SQLiteConnection.ClearAllPools();
-                File.Delete(builder.DataSource);
-                throw;
+                if (File.Exists(temporary)) File.Delete(temporary);
             }
         }
 
@@ -96,7 +110,8 @@ namespace DatabaseLib
             {
                 foreach (var parameter in parameters)
                 {
-                    if (parameter.Direction == ParameterDirection.Input || parameter.Direction == ParameterDirection.InputOutput)
+                    if ((parameter.Direction == ParameterDirection.Input || parameter.Direction == ParameterDirection.InputOutput)
+                        && sql.IndexOf(parameter.ParameterName, StringComparison.OrdinalIgnoreCase) >= 0)
                         command.Parameters.AddWithValue(parameter.ParameterName, parameter.Value ?? DBNull.Value);
                 }
             }
@@ -133,8 +148,8 @@ namespace DatabaseLib
                     return "SELECT StartTime,AlarmText,AlarmValue,SubAlarmType,Severity,ConditionID,Source,Duration FROM Log_Alarm WHERE StartTime BETWEEN @StartTime AND @EndTime ORDER BY StartTime;";
                 case "READHDATA":
                     return Parameter(parameters, "@ID").Value == DBNull.Value
-                        ? "SELECT ID,TimeStamp,Value,M.DataType FROM Log_HData L INNER JOIN Meta_Tag M ON L.ID=M.TagID WHERE TimeStamp BETWEEN @StartTime AND @EndTime ORDER BY ID,TimeStamp;"
-                        : "SELECT TimeStamp,Value,M.DataType FROM Log_HData L INNER JOIN Meta_Tag M ON L.ID=M.TagID WHERE ID=@ID AND TimeStamp BETWEEN @StartTime AND @EndTime ORDER BY TimeStamp;";
+                        ? "SELECT ID,TimeStamp,Value,M.DataType FROM Log_HData L INNER JOIN Meta_Tag M ON L.ID=M.TagID WHERE TimeStamp BETWEEN @STARTTIME AND @ENDTIME ORDER BY ID,TimeStamp;"
+                        : "SELECT TimeStamp,Value,M.DataType FROM Log_HData L INNER JOIN Meta_Tag M ON L.ID=M.TagID WHERE ID=@ID AND TimeStamp BETWEEN @STARTTIME AND @ENDTIME ORDER BY TimeStamp;";
                 case "WRITEHDATA":
                     return "DELETE FROM Log_HData WHERE ID IN (SELECT TagID FROM Meta_Tag WHERE DataType=11);"
                         + "SELECT COUNT(*),COUNT(DISTINCT ID) FROM Log_HData WHERE date(TimeStamp)=date(@DATE);"

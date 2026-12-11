@@ -86,7 +86,7 @@ namespace DatabaseLib
             {
                 if (WriteToFile(date.AddDays(-1)) == 0)
                 {
-                    DataHelper.Instance.ExecuteNonQuery(string.Format("DELETE FROM LOG_HDATA WHERE [TIMESTAMP]<='{0}';", date.ToShortDateString()));
+                    DataHelper.Instance.ExecuteNonQuery(string.Format("DELETE FROM LOG_HDATA WHERE [TIMESTAMP]<='{0}';", date.Date.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)));
                 }
             }
         }
@@ -513,7 +513,7 @@ namespace DatabaseLib
             sql.Append(" [TIMESTAMP] IN(");
             for (int i = 0; i < timeStamps.Length; i++)
             {
-                sql.Append("'").Append(timeStamps[i]).Append("',");
+                sql.Append("'").Append(timeStamps[i].ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)).Append("',");
             }
             using (var dataReader = DataHelper.Instance.ExecuteReader(sql.Append("1)").ToString()))
             {

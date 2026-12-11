@@ -132,7 +132,7 @@ namespace TagConfig
                     scaleList.Add(scale);
                 }
             }
-            sql = "SELECT DRIVERID,ISNULL(Description,CLASSNAME),AssemblyName,ClassFullName FROM RegisterModule";
+            sql = "SELECT DRIVERID,COALESCE(Description,CLASSNAME),AssemblyName,ClassFullName FROM RegisterModule";
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {
                 while (reader.Read())
@@ -190,9 +190,9 @@ namespace TagConfig
             string sql = "DELETE FROM Meta_Driver;DELETE FROM Meta_Group;";
             foreach (Driver device in devices)
             {
-                sql = string.Concat(sql, string.Format("INSERT INTO Meta_Driver(DriverID,DriverName,DriverType)"
+                sql = string.Concat(sql, string.Format(System.Globalization.CultureInfo.InvariantCulture, "INSERT INTO Meta_Driver(DriverID,DriverName,DriverType)"
                 + " VALUES({0},'{1}',{2});",
-                    device.ID, device.Name, device.DeviceDriver));
+                    device.ID, device.Name.Replace("'", "''"), device.DeviceDriver));
                 if (device.Target != null)
                 {
                     for (int i = arguments.Count - 1; i >= 0; i--)
@@ -214,14 +214,17 @@ namespace TagConfig
             }
             foreach (Group grp in groups)
             {
-                sql = string.Concat(sql, string.Format("INSERT INTO Meta_Group(GroupID,GroupName,DriverID,UpdateRate,DeadBand,IsActive) VALUES({0},'{1}',{2},{3},{4},'{5}');",
-                    grp.ID, grp.Name, grp.DriverID, grp.UpdateRate, grp.DeadBand, grp.Active));
+                sql = string.Concat(sql, string.Format(System.Globalization.CultureInfo.InvariantCulture, "INSERT INTO Meta_Group(GroupID,GroupName,DriverID,UpdateRate,DeadBand,IsActive) VALUES({0},'{1}',{2},{3},{4},{5});",
+                    grp.ID, grp.Name.Replace("'", "''"), grp.DriverID, grp.UpdateRate, grp.DeadBand, grp.Active ? 1 : 0));
             }
             TagDataReader reader = new TagDataReader(list);
             ConditionReader condReader = new ConditionReader(conditions);
             SubConditionReader subReader = new SubConditionReader(subConds);
             ScaleReader scalereader = new ScaleReader(scaleList);
             ArgumentReader argumentreader = new ArgumentReader(arguments);
+            var sqlite = DataHelper.Instance as SQLiteFactory;
+            if (sqlite != null)
+                return sqlite.SaveConfiguration(sql, reader, condReader, subReader, scalereader, argumentreader);
             result &= DataHelper.Instance.ExecuteNonQuery(sql) >= 0;
             result &= DataHelper.Instance.BulkCopy(reader, "Meta_Tag", "DELETE FROM Meta_Tag", SqlBulkCopyOptions.KeepIdentity);
             result &= DataHelper.Instance.BulkCopy(condReader, "Meta_Condition", "DELETE FROM Meta_Condition", SqlBulkCopyOptions.KeepIdentity);
@@ -1278,7 +1281,7 @@ namespace TagConfig
                 if (autolist == null)
                 {
                     var templist = new List<string> { "@Time", "@Date", "@DateTime", "@User", "@AppName", "@LocName", "@Region", "@Path" };
-                    using (var reader = DataHelper.Instance.ExecuteReader("SELECT ISNULL(TagName,'') FROM Meta_Tag ORDER BY TagName"))
+                    using (var reader = DataHelper.Instance.ExecuteReader("SELECT COALESCE(TagName,'') FROM Meta_Tag ORDER BY TagName"))
                     {
                         while (reader.Read())
                         {

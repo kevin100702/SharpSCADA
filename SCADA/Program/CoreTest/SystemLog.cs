@@ -74,16 +74,16 @@ namespace CoreTest
 
         public static int AddLog(SystemLog log)
         {
-            string sql = string.Format("INSERT INTO dbo.LOG_EVENT(EVENTTYPE,SEVERITY,ACTIVETIME,SOURCE,COMMENT) VALUES({0},{1},'{2}','{3}','{4}');",
-               (int)log._eventtype, (int)log._severity, log._time, log._source, log._comment);
+            string sql = string.Format("INSERT INTO LOG_EVENT(EVENTTYPE,SEVERITY,ACTIVETIME,SOURCE,COMMENT) VALUES({0},{1},'{2}','{3}','{4}');",
+               (int)log._eventtype, (int)log._severity, log._time.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture), log._source, log._comment);
             return DataHelper.Instance.ExecuteNonQuery(sql);
         }
 
         public static SystemLog FindFirstEvent(EventType eventtype, DateTime? firsttime = null, string source = null)
         {
-            string cond1 = firsttime == null ? "" : " AND ACTIVETIME>='" + firsttime + "'";
+            string cond1 = firsttime == null ? "" : " AND ACTIVETIME>='" + firsttime.Value.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "'";
             string cond2 = string.IsNullOrEmpty(source) ? "" : " AND SOURCE='" + source + "'";
-            string sql = string.Format("SELECT TOP 1 SEVERITY,ACTIVETIME,COMMENT FROM dbo.LOG_EVENT WHERE EVENTTYPE={0} {1} {2} ORDER BY ACTIVETIME",
+            string sql = string.Format("SELECT SEVERITY,ACTIVETIME,COMMENT FROM LOG_EVENT WHERE EVENTTYPE={0} {1} {2} ORDER BY ACTIVETIME",
                (int)eventtype, cond1, cond2);
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {
@@ -97,9 +97,9 @@ namespace CoreTest
 
         public static SystemLog FindLastEvent(EventType eventtype, DateTime? lasttime = null, string source = null)
         {
-            string cond1 = lasttime == null ? "" : " AND ACTIVETIME<='" + lasttime + "'";
+            string cond1 = lasttime == null ? "" : " AND ACTIVETIME<='" + lasttime.Value.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "'";
             string cond2 = string.IsNullOrEmpty(source) ? "" : " AND SOURCE='" + source + "'";
-            string sql = string.Format("SELECT TOP 1 SEVERITY,ACTIVETIME,COMMENT FROM dbo.LOG_EVENT WHERE EVENTTYPE={0} {1} {2} ORDER BY ACTIVETIME DESC",
+            string sql = string.Format("SELECT SEVERITY,ACTIVETIME,COMMENT FROM LOG_EVENT WHERE EVENTTYPE={0} {1} {2} ORDER BY ACTIVETIME DESC",
                (int)eventtype, cond1, cond2);
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {
@@ -115,9 +115,9 @@ namespace CoreTest
         {
             List<SystemLog> list = new List<SystemLog>();
             string cond1 = string.IsNullOrEmpty(source) ? "" : " AND SOURCE='" + source + "'";
-            string cond2 = startime == null ? "" : " AND ACTIVETIME>='" + startime + "'";
-            string cond3 = endtime == null ? "" : " AND ACTIVETIME<='" + endtime + "'";
-            string sql = string.Format("SELECT SEVERITY,ACTIVETIME,COMMENT FROM dbo.LOG_EVENT WHERE EVENTTYPE={0} {1} {2} {3} ORDER BY ACTIVETIME",
+            string cond2 = startime == null ? "" : " AND ACTIVETIME>='" + startime.Value.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "'";
+            string cond3 = endtime == null ? "" : " AND ACTIVETIME<='" + endtime.Value.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "'";
+            string sql = string.Format("SELECT SEVERITY,ACTIVETIME,COMMENT FROM LOG_EVENT WHERE EVENTTYPE={0} {1} {2} {3} ORDER BY ACTIVETIME",
                (int)eventtype, cond1, cond2, cond3);
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {

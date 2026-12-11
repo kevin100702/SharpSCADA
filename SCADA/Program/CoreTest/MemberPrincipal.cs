@@ -91,7 +91,7 @@ namespace CoreTest
             if (password == null || password.Length > 10)
                 return -1;
             if (IsExceeded) return -4;
-            string sql = "SELECT Password FROM dbo.Membership WHERE Username='" + _name + "'";
+            string sql = "SELECT Password FROM Membership WHERE Username='" + _name + "'";
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {
                 if (reader != null)
@@ -140,8 +140,8 @@ namespace CoreTest
 
         public static int CreateUser(string name, string password, RoleType role)
         {
-            string sql = string.Format("DELETE FROM dbo.Membership WHERE UserName='{0}';"
-               + "INSERT INTO dbo.Membership(UserName,Password,ROLE) VALUES('{0}','{1}',{2})",
+            string sql = string.Format("DELETE FROM Membership WHERE UserName='{0}';"
+               + "INSERT INTO Membership(UserName,Password,ROLE) VALUES('{0}','{1}',{2})",
                name, EncodePassword(password), (int)role);
             return DataHelper.Instance.ExecuteNonQuery(sql);
         }
@@ -162,7 +162,7 @@ namespace CoreTest
                 return -8;
             if (newPassword.Length > 10) return -7;
             int result = 0;
-            string sql = "SELECT Password FROM dbo.Membership WHERE Username='" + _name + "'";
+            string sql = "SELECT Password FROM Membership WHERE Username='" + _name + "'";
             using (var reader = DataHelper.Instance.ExecuteReader(sql))
             {
                 if (reader != null)
@@ -174,7 +174,7 @@ namespace CoreTest
                             string pass = reader.GetString(0);
                             if (pass == EncodePassword(oldPassword))
                             {
-                                sql = "UPDATE dbo.Membership SET Password='" + EncodePassword(newPassword) +
+                                sql = "UPDATE Membership SET Password='" + EncodePassword(newPassword) +
                                     "' WHERE Username='" + _name + "'";
                                 result = DataHelper.Instance.ExecuteNonQuery(sql);
                                 if (result >= 0) result = 0;
