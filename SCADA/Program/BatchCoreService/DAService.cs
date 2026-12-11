@@ -26,8 +26,6 @@ namespace BatchCoreService
         const int PORT = 6543;
 
         const char SPLITCHAR = '.';
-        const string SERVICELOGSOURCE = "DataProcess";
-        const string SERVICELOGNAME = "DataProcess";
 
 
         //可配置参数，从XML文件读取
@@ -44,7 +42,6 @@ namespace BatchCoreService
         int ALARMDELAY = 3600 * 1000;
         int ARCHIVEINTERVAL = 100;
 
-        static EventLog Log;
 
         private System.Timers.Timer timer1 = new System.Timers.Timer();
         private System.Timers.Timer timer2 = new System.Timers.Timer();
@@ -178,20 +175,7 @@ namespace BatchCoreService
 
         public DAService()
         {
-            if (!EventLog.SourceExists(SERVICELOGSOURCE))
-            {
-                EventLog.CreateEventSource(SERVICELOGSOURCE, SERVICELOGNAME);
-            }
-            Log = new EventLog(SERVICELOGNAME);
-            Log.Source = SERVICELOGSOURCE;
             InitServerByXml();
-            if (Log.MaximumKilobytes != MAXLOGSIZE)
-                Log.MaximumKilobytes = MAXLOGSIZE;
-            if (Log.OverflowAction != OverflowAction.OverwriteAsNeeded)
-            {
-                // 當EventLog 滿了就把最早的那一筆log 蓋掉。
-                Log.ModifyOverflowPolicy(OverflowAction.OverwriteAsNeeded, 7);
-            }
             _scales = new List<Scaling>();
             _drivers = new SortedList<short, IDriver>();
             _alarmList = new List<AlarmItem>(ALARMLIMIT + 10);
@@ -278,7 +262,7 @@ namespace BatchCoreService
 
         public void AddErrorLog(Exception e)
         {
-            Log.WriteEntry(e.GetExceptionMsg(), EventLogEntryType.Error);
+            DiagnosticLog.Write("DataProcess", e.ToString(), MAXLOGSIZE);
         }
 
         private void timer1_Elapsed(object sender, ElapsedEventArgs e)
@@ -1305,7 +1289,7 @@ namespace BatchCoreService
                             values.Add(tag, item.Value);
                     }
                 }
-                else Log.WriteEntry(string.Format("变量{0}不在变量表中，无法下载", item.Key), EventLogEntryType.Error);
+                else DiagnosticLog.Write("DataProcess", string.Format("变量{0}不在变量表中，无法下载", item.Key), MAXLOGSIZE);
             }
             foreach (var dev in dict)
             {
@@ -1522,7 +1506,7 @@ namespace BatchCoreService
 
         void reader_OnClose(object sender, IOErrorEventArgs e)
         {
-            Log.WriteEntry(e.Reason, EventLogEntryType.Error);
+            DiagnosticLog.Write("DataProcess", e.Reason, MAXLOGSIZE);
             //AddErrorLog(new Exception(e.shutdownReason));
         }
 

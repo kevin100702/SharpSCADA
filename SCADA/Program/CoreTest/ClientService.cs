@@ -16,11 +16,6 @@ namespace CoreTest
         int CYCLE = 60000;
 
         const char SPLITCHAR = '.';
-        const string SERVICELOGSOURCE = "ClientService";
-        const string SERVICELOGNAME = "ClientService";
-
-
-        static EventLog Log;
 
         public ITag this[short id]
         {
@@ -105,12 +100,6 @@ namespace CoreTest
         {
             /*hda = new HDAQueue(MAXHDACAP);历史数据均保存于服务器；本机如需查询，需复制历史数据文件到指定文件夹。
              * 历史数据在服务器上分包（1024字节）发送，客户端每接收一条记录，异步附加或yield return*/
-            if (!EventLog.SourceExists(SERVICELOGSOURCE))
-            {
-                EventLog.CreateEventSource(SERVICELOGSOURCE, SERVICELOGNAME);
-            }
-            Log = new EventLog(SERVICELOGNAME);
-            Log.Source = SERVICELOGSOURCE;
             ALARMLIMIT = ConfigCache.AlarmLimit;
             CYCLE = ConfigCache.Cycle;
             _scales = new List<Scaling>();
