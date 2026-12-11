@@ -15,7 +15,14 @@ namespace DatabaseLib
     public static class ConfigPaths
     {
         // Use the same configuration directory in the designer, TagConfig, gateway and client.
+        public static readonly bool IsDesigner = IsDesignerProcess();
         public static readonly string DirectoryPath = FindDirectory();
+
+        private static bool IsDesignerProcess()
+        {
+            using (var process = Process.GetCurrentProcess())
+                return string.Equals(process.ProcessName, "XDesProc", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static string FindDirectory([CallerFilePath] string sourceFile = "")
         {
@@ -23,12 +30,8 @@ namespace DatabaseLib
             string sourceDirectory = null;
             // VS2019 loads designer assemblies from ShadowCache, outside the repository.
             // CallerFilePath is supplied by the compiler when DataHelper is built locally.
-            using (var process = Process.GetCurrentProcess())
-            {
-                if (string.Equals(process.ProcessName, "XDesProc", StringComparison.OrdinalIgnoreCase)
-                    && Path.IsPathRooted(sourceFile))
-                    sourceDirectory = Path.GetDirectoryName(sourceFile);
-            }
+            if (IsDesigner && Path.IsPathRooted(sourceFile))
+                sourceDirectory = Path.GetDirectoryName(sourceFile);
 
             // Only the designer uses the build-time source path. Published applications
             // must resolve their own DataConfig, not a directory on the build machine.
@@ -111,6 +114,8 @@ namespace DatabaseLib
                         _ins = new MssqlFactory();
                         break;
                     case "SQLITE":
+                        if (ConfigPaths.IsDesigner)
+                            SQLiteFactory.PreloadDesignerNativeLibrary();
                         var builder = new SQLiteConnectionStringBuilder(m_ConnStr);
                         builder.DataSource = ConfigPaths.Resolve(builder.DataSource);
                         builder.FailIfMissing = true;

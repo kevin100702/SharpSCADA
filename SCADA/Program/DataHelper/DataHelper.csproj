@@ -184,6 +184,21 @@
     <Error Condition="'$(PkgStub_System_Data_SQLite_Core_NetFramework)' == ''" Text="Restore NuGet packages before building DataHelper." />
     <Error Condition="!Exists('$(PkgStub_System_Data_SQLite_Core_NetFramework)\build\net46\x86\SQLite.Interop.dll') Or !Exists('$(PkgStub_System_Data_SQLite_Core_NetFramework)\build\net46\x64\SQLite.Interop.dll')" Text="SQLite native interop libraries are missing from the restored package." />
   </Target>
+  <!-- Store the local restored package path for the VS2019 designer only.
+       Runtime applications still load their own x86/x64 output files. -->
+  <Target Name="GenerateSQLiteDesignerNativePath" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_SQLiteDesignerMetadata Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>SQLiteNativeDirectory</_Parameter1>
+        <_Parameter2>$(PkgStub_System_Data_SQLite_Core_NetFramework)\build\net46</_Parameter2>
+      </_SQLiteDesignerMetadata>
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteCodeFragment Language="C#" AssemblyAttributes="@(_SQLiteDesignerMetadata)" OutputFile="$(IntermediateOutputPath)SQLiteNativePath.g.cs">
+      <Output TaskParameter="OutputFile" ItemName="Compile" />
+      <Output TaskParameter="OutputFile" ItemName="FileWrites" />
+    </WriteCodeFragment>
+  </Target>
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

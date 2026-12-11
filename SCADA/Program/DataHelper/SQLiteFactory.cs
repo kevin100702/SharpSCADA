@@ -1,10 +1,13 @@
 using System;
+using System.ComponentModel;
 using System.Data;
 using System.Data.Common;
 using System.Data.SqlClient;
 using System.Data.SQLite;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace DatabaseLib
 {
@@ -12,6 +15,32 @@ namespace DatabaseLib
     public sealed class SQLiteFactory : IDataFactory
     {
         private readonly string connectionString;
+
+        // VS2019 shadow-copies managed assemblies without guaranteeing that their
+        // native siblings remain beside them. Use the matching restored package
+        // from this local build rather than changing PATH or the designer's folders.
+        internal static void PreloadDesignerNativeLibrary()
+        {
+            var nativeRoot = typeof(SQLiteFactory).Assembly
+                .GetCustomAttributes<AssemblyMetadataAttribute>()
+                .Single(attribute => attribute.Key == "SQLiteNativeDirectory").Value;
+            string architecture = Environment.Is64BitProcess ? "x64" : "x86";
+            string path = Path.Combine(nativeRoot, architecture, "SQLite.Interop.dll");
+            if (!File.Exists(path))
+                throw new FileNotFoundException("SQLite native library is missing. Restore NuGet packages and rebuild DataHelper.", path);
+
+            // LOAD_WITH_ALTERED_SEARCH_PATH also searches the selected library's
+            // directory for its dependencies. Keep the handle for process lifetime.
+            if (LoadLibraryEx(path, IntPtr.Zero, 0x00000008) == IntPtr.Zero)
+            {
+                int error = Marshal.GetLastWin32Error();
+                throw new Win32Exception(error, "Cannot load SQLite native library: " + path
+                    + " (" + architecture + ", " + new Win32Exception(error).Message + ")");
+            }
+        }
+
+        [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
 
         public SQLiteFactory(string connectionString, string initializationScript)
         {
