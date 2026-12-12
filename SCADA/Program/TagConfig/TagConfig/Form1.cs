@@ -503,7 +503,7 @@ namespace TagConfig
                 try
                 {
                     var type = dic[((Range)sheet.Cells[i, 3]).Value2.ToString()];
-                    TagData tag = new TagData(++maxid, curgroupId, name, ((Range)sheet.Cells[i, 2]).Value2.ToString().TrimStart('%'),
+                    TagData tag = new TagData(++maxid, curgroupId, name.ToString(), ((Range)sheet.Cells[i, 2]).Value2.ToString().TrimStart('%'),
                         type, (ushort)(type < 4 ? 1 : type < 6 ? 2 : type < 11 ? 4 : 255),
                          true, false, false, false, null, Convert.ToString(((Range)sheet.Cells[i, 16]).Value2), 0, 0, 0);
                     list.Add(tag);
@@ -537,7 +537,7 @@ namespace TagConfig
                     break;
                 try
                 {
-                    string name = ((Range)sheet.Cells[i, 2]).Value2.Trim('"');
+                    string name = ((Range)sheet.Cells[i, 2]).Value2.ToString().Trim('"');
                     string digit = "." + ((Range)sheet.Cells[i, 7]).Value2.ToString();
                     string name1 = "";
                     int index = list.BinarySearch(new TagData(curgroupId, name));
@@ -545,7 +545,7 @@ namespace TagConfig
                     {
                         for (int j = 0; j < list.Count; j++)
                         {
-                            if (list[j].GroupID == curgroupId && list[j].Name.Contains(((Range)sheet.Cells[i, 6]).Value2.Trim('"')))
+                            if (list[j].GroupID == curgroupId && list[j].Name.Contains(((Range)sheet.Cells[i, 6]).Value2.ToString().Trim('"')))
                             {
                                 index = j; name1 = name;
                                 break;
